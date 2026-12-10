@@ -1,0 +1,80 @@
+
+from sqlalchemy.orm import Session
+
+import models
+import schemas
+from auth import hash_password
+
+
+# PARENT REGISTRATION
+
+def create_parent(db: Session, parent: schemas.ParentCreate):
+    hashed_password = hash_password(parent.password)
+
+    db_parent = models.Parent(
+        full_name=parent.full_name,
+        email=parent.email,
+        phone=parent.phone,
+        hashed_password=hashed_password,
+        is_active=False
+    )
+
+    db.add(db_parent)
+    db.commit()
+    db.refresh(db_parent)
+
+    return db_parent
+
+
+def get_parent_by_email(db: Session, email: str):
+    return (
+        db.query(models.Parent)
+        .filter(models.Parent.email == email)
+        .first()
+    )
+
+
+def get_parent_by_id(db: Session, parent_id: int):
+    return (
+        db.query(models.Parent)
+        .filter(models.Parent.id == parent_id)
+        .first()
+    )
+
+
+# LEARNER REGISTRATION
+
+def create_learner(
+    db: Session,
+    learner: schemas.LearnerCreate,
+    parent_id: int
+):
+    db_learner = models.Learner(
+        full_name=learner.full_name,
+        date_of_birth=learner.date_of_birth,
+        grade=learner.grade,
+        parent_id=parent_id,
+        is_active=False
+    )
+
+    db.add(db_learner)
+    db.commit()
+    db.refresh(db_learner)
+
+    return db_learner
+
+
+def get_learners_by_parent(db: Session, parent_id: int):
+    return (
+        db.query(models.Learner)
+        .filter(models.Learner.parent_id == parent_id)
+        .all()
+    )
+
+
+def get_learner_by_id(db: Session, learner_id: int):
+    return (
+        db.query(models.Learner)
+        .filter(models.Learner.id == learner_id)
+        .first()
+    )
