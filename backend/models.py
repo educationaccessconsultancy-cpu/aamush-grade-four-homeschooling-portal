@@ -1,4 +1,13 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Numeric
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -17,6 +26,8 @@ class Parent(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     learners = relationship("Learner", back_populates="parent")
+    payments = relationship("Payment", back_populates="parent")
+    subscriptions = relationship("Subscription", back_populates="parent")
 
 
 class Learner(Base):
@@ -31,3 +42,56 @@ class Learner(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     parent = relationship("Parent", back_populates="learners")
+    subscriptions = relationship("Subscription", back_populates="learner")
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    parent_id = Column(Integer, ForeignKey("parents.id"), nullable=False)
+    amount = Column(Numeric(12, 2), nullable=False)
+    currency = Column(String(3), default="TZS", nullable=False)
+    payment_method = Column(String(50), nullable=False)
+    transaction_reference = Column(
+        String(150),
+        unique=True,
+        index=True,
+        nullable=False
+    )
+    status = Column(String(30), default="pending", nullable=False)
+
+    payment_date = Column(DateTime(timezone=True), nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    parent = relationship("Parent", back_populates="payments")
+    subscription = relationship(
+        "Subscription",
+        back_populates="payment",
+        uselist=False
+    )
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    parent_id = Column(Integer, ForeignKey("parents.id"), nullable=False)
+    learner_id = Column(Integer, ForeignKey("learners.id"), nullable=False)
+    payment_id = Column(
+        Integer,
+        ForeignKey("payments.id"),
+        unique=True,
+        nullable=False
+    )
+
+    start_date = Column(DateTime(timezone=True), nullable=False)
+    expiry_date = Column(DateTime(timezone=True), nullable=False)
+    status = Column(String(30), default="active", nullable=False)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    parent = relationship("Parent", back_populates="subscriptions")
+    learner = relationship("Learner", back_populates="subscriptions")
+    payment = relationship("Payment", back_populates="subscription")
